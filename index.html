@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForensAI — AI-Powered Digital Forensics</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --dark:   #070D14;
+  --navy:   #0D2137;
+  --teal:   #00B4D8;
+  --green:  #00E676;
+  --purple: #A78BFA;
+  --orange: #FF9800;
+  --red:    #FF5252;
+  --cyan:   #00E5FF;
+  --card:   #0D1520;
+  --border: #1A2A35;
+  --gray:   #5A7A8A;
+  --text:   #C8D8E0;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--dark); color:#fff; font-family:'Inter',sans-serif; overflow-x:hidden; }
+
+/* SCANLINES */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,180,216,0.012) 3px,rgba(0,180,216,0.012) 4px);
+}
+
+/* ── NAV ── */
+nav {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:rgba(7,13,20,0.92); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 48px; height:60px;
+}
+.nav-logo { font-family:'Bebas Neue',cursive; font-size:28px; letter-spacing:2px; }
+.nav-logo span { color:var(--teal); }
+.nav-links { display:flex; gap:32px; }
+.nav-links a { font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:2px; color:var(--gray); text-decoration:none; transition:color 0.2s; }
+.nav-links a:hover { color:var(--teal); }
+.nav-badge { font-family:'Share Tech Mono',monospace; font-size:10px; background:var(--teal); color:#000; padding:6px 16px; letter-spacing:2px; }
+
+/* ── HERO ── */
+.hero {
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:80px 40px 60px; position:relative; z-index:1;
+}
+.hero-badge { font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--teal); border:1px solid var(--teal); padding:5px 18px; margin-bottom:24px; display:inline-block; }
+.hero-title { font-family:'Bebas Neue',cursive; font-size:clamp(80px,14vw,160px); line-height:0.85; letter-spacing:2px; margin-bottom:16px; }
+.hero-title span { color:var(--teal); }
+.hero-sub { font-family:'Share Tech Mono',monospace; font-size:13px; letter-spacing:3px; color:var(--gray); margin-bottom:48px; }
+.hero-desc { font-size:18px; color:var(--text); font-weight:300; max-width:600px; line-height:1.7; margin-bottom:48px; }
+.hero-desc strong { color:var(--green); font-weight:600; }
+.hero-stats { display:flex; gap:48px; justify-content:center; flex-wrap:wrap; margin-bottom:48px; }
+.hstat { text-align:center; }
+.hstat-num { font-family:'Bebas Neue',cursive; font-size:52px; color:var(--teal); line-height:1; }
+.hstat-label { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--gray); letter-spacing:2px; margin-top:4px; }
+.hero-ctas { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+.btn-primary { background:var(--teal); color:#000; font-family:'Bebas Neue',cursive; font-size:16px; letter-spacing:2px; padding:14px 32px; text-decoration:none; transition:opacity 0.2s; }
+.btn-primary:hover { opacity:0.85; }
+.btn-outline { border:1px solid var(--teal); color:var(--teal); font-family:'Bebas Neue',cursive; font-size:16px; letter-spacing:2px; padding:14px 32px; text-decoration:none; transition:all 0.2s; }
+.btn-outline:hover { background:rgba(0,180,216,0.1); }
+
+/* ── SECTIONS ── */
+section { position:relative; z-index:1; padding:80px 48px; max-width:1200px; margin:0 auto; }
+.sec-badge { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:3px; color:var(--gray); margin-bottom:12px; }
+.sec-title { font-family:'Bebas Neue',cursive; font-size:clamp(40px,6vw,72px); line-height:0.9; margin-bottom:32px; }
+.sec-title span { color:var(--teal); }
+.sec-title.green span { color:var(--green); }
+.sec-title.orange span { color:var(--orange); }
+
+/* DIVIDER */
+.divider { height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); margin:0 48px; position:relative; z-index:1; }
+
+/* ── WHAT IS FORENSICS ── */
+.def-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:32px; }
+.def-card { padding:24px; border-radius:2px; }
+.def-card.phy { background:#0A1F35; border:1px solid #1C5A8A; }
+.def-card.dig { background:#0A1F12; border:1px solid #1A6A3A; }
+.def-card h3 { font-family:'Bebas Neue',cursive; font-size:22px; letter-spacing:1px; margin-bottom:10px; }
+.def-card.phy h3 { color:var(--teal); }
+.def-card.dig h3 { color:var(--green); }
+.def-card p { font-size:13px; line-height:1.7; color:var(--text); font-weight:300; }
+
+.one-liner { border-left:3px solid var(--teal); padding:18px 24px; background:rgba(0,180,216,0.05); margin-bottom:40px; }
+.one-liner p { font-size:17px; line-height:1.7; color:#E8F4F8; font-style:italic; font-weight:300; }
+.one-liner p strong { color:var(--green); font-style:normal; font-weight:600; }
+
+.crimes-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:32px; }
+.crime-card { padding:18px; border:1px solid var(--border); background:var(--card); border-radius:2px; position:relative; overflow:hidden; }
+.crime-card::before { content:''; position:absolute; top:0; left:0; width:3px; height:100%; }
+.crime-card.cc1::before { background:var(--teal); } .crime-card.cc1 .ctype { color:var(--teal); }
+.crime-card.cc2::before { background:var(--purple); } .crime-card.cc2 .ctype { color:var(--purple); }
+.crime-card.cc3::before { background:var(--green); } .crime-card.cc3 .ctype { color:var(--green); }
+.crime-card.cc4::before { background:var(--orange); } .crime-card.cc4 .ctype { color:var(--orange); }
+.crime-card.cc5::before { background:var(--red); } .crime-card.cc5 .ctype { color:var(--red); }
+.crime-card.cc6::before { background:var(--cyan); } .crime-card.cc6 .ctype { color:var(--cyan); }
+.ctype { font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:2px; margin-bottom:6px; }
+.crime-card h4 { font-size:14px; font-weight:600; color:#fff; margin-bottom:6px; }
+.crime-card p { font-size:11px; color:var(--gray); line-height:1.5; }
+.cevidence { font-family:'Share Tech Mono',monospace; font-size:9px; margin-top:8px; padding:4px 8px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--gray); border-radius:2px; }
+
+.analogy { display:grid; grid-template-columns:1fr 48px 1fr; border:1px solid var(--border); background:#050A0F; }
+.analogy-side { padding:24px 28px; }
+.analogy-side h4 { font-family:'Bebas Neue',cursive; font-size:20px; letter-spacing:1px; margin-bottom:10px; }
+.analogy-side.left h4 { color:var(--orange); }
+.analogy-side.right h4 { color:var(--teal); }
+.aitem { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gray); margin-bottom:7px; }
+.adot { width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+.left .adot { background:var(--orange); } .right .adot { background:var(--teal); }
+.vs-col { display:flex; align-items:center; justify-content:center; background:#0A1218; border-left:1px solid var(--border); border-right:1px solid var(--border); }
+.vs-col span { font-family:'Bebas Neue',cursive; font-size:20px; color:#2A4050; writing-mode:vertical-rl; letter-spacing:4px; }
+
+/* ── CRIME SCENE ── */
+.layers { display:flex; flex-direction:column; gap:0; margin-bottom:32px; }
+.layer { display:grid; grid-template-columns:140px 1fr; border:1px solid; margin-bottom:-1px; }
+.layer-id { padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid; text-align:center; }
+.layer-id .lnum { font-family:'Bebas Neue',cursive; font-size:32px; line-height:1; }
+.layer-id .lname { font-family:'Share Tech Mono',monospace; font-size:8px; letter-spacing:1.5px; margin-top:2px; }
+.layer-body { padding:16px 20px; }
+.layer-body h4 { font-size:13px; font-weight:600; margin-bottom:4px; }
+.layer-body p { font-size:11px; line-height:1.5; opacity:0.65; }
+.layer-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; }
+.ltag { font-family:'Share Tech Mono',monospace; font-size:8px; padding:2px 7px; border-radius:2px; letter-spacing:0.5px; }
+
+.l1{border-color:#1C5A8A;} .l1 .layer-id{background:#0A1F35;border-right-color:#1C5A8A;} .l1 .lnum{color:var(--teal);} .l1 .lname{color:var(--teal);} .l1 .layer-body{background:#070F1A;} .l1 h4{color:var(--teal);} .l1 .ltag{background:rgba(0,180,216,0.1);color:var(--teal);border:1px solid rgba(0,180,216,0.3);}
+.l2{border-color:#5A3A8A;} .l2 .layer-id{background:#1A0F30;border-right-color:#5A3A8A;} .l2 .lnum{color:var(--purple);} .l2 .lname{color:var(--purple);} .l2 .layer-body{background:#0D0A18;} .l2 h4{color:var(--purple);} .l2 .ltag{background:rgba(167,139,250,0.1);color:var(--purple);border:1px solid rgba(167,139,250,0.3);}
+.l3{border-color:#1A6A3A;} .l3 .layer-id{background:#0A1F12;border-right-color:#1A6A3A;} .l3 .lnum{color:var(--green);} .l3 .lname{color:var(--green);} .l3 .layer-body{background:#060F09;} .l3 h4{color:var(--green);} .l3 .ltag{background:rgba(0,230,118,0.1);color:var(--green);border:1px solid rgba(0,230,118,0.3);}
+.l4{border-color:#8A5A1A;} .l4 .layer-id{background:#251804;border-right-color:#8A5A1A;} .l4 .lnum{color:var(--orange);} .l4 .lname{color:var(--orange);} .l4 .layer-body{background:#120C02;} .l4 h4{color:var(--orange);} .l4 .ltag{background:rgba(255,152,0,0.1);color:var(--orange);border:1px solid rgba(255,152,0,0.3);}
+
+.compare-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:32px; }
+.compare-table th { font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--gray); padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+.compare-table td { padding:12px 14px; border-bottom:1px solid #0D1520; color:var(--text); }
+.compare-table td:first-child { color:#fff; font-weight:500; }
+.compare-table td.good { color:var(--green); font-family:'Share Tech Mono',monospace; font-size:11px; }
+.compare-table td.bad  { color:var(--red);   font-family:'Share Tech Mono',monospace; font-size:11px; }
+
+.golden-rule { background:linear-gradient(135deg,rgba(0,180,216,0.08),rgba(0,230,118,0.05)); border:1px solid rgba(0,180,216,0.3); padding:40px; text-align:center; }
+.gr-label { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:3px; color:var(--teal); margin-bottom:16px; }
+.gr-text { font-family:'Bebas Neue',cursive; font-size:clamp(24px,4vw,40px); letter-spacing:1px; line-height:1.2; }
+.gr-text span { color:var(--green); }
+
+/* ── SYSTEM FLOW ── */
+.pipeline { display:flex; flex-direction:column; }
+.phase-block { display:grid; grid-template-columns:130px 1fr; border:1px solid; margin-bottom:-1px; }
+.phase-id { padding:20px 16px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid; text-align:center; }
+.phase-id .pnum { font-family:'Bebas Neue',cursive; font-size:40px; line-height:1; }
+.phase-id .plabel { font-family:'Share Tech Mono',monospace; font-size:8px; letter-spacing:1.5px; margin-top:3px; }
+.phase-body { padding:18px 22px; }
+.phase-body h4 { font-size:14px; font-weight:600; margin-bottom:6px; }
+.phase-body p { font-size:12px; color:var(--gray); line-height:1.6; margin-bottom:8px; }
+.phase-tags { display:flex; gap:5px; flex-wrap:wrap; }
+.ptag { font-family:'Share Tech Mono',monospace; font-size:9px; padding:2px 8px; border-radius:2px; }
+.phase-nodes { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; }
+.pnode { border:1px solid; padding:7px 10px; font-size:10px; text-align:center; font-family:'Share Tech Mono',monospace; border-radius:2px; }
+.sub-modules { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; }
+.smod { padding:8px 10px; border-radius:2px; }
+.smod-name { font-size:11px; font-weight:600; margin-bottom:2px; }
+.smod-desc { font-size:9px; color:var(--gray); line-height:1.4; font-family:'Share Tech Mono',monospace; }
+.phase-connector { height:24px; display:flex; align-items:center; justify-content:center; position:relative; }
+.phase-connector::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:2px; background:linear-gradient(180deg,var(--teal),var(--green)); transform:translateX(-50%); }
+.phase-connector::after { content:'▼'; position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-size:10px; color:var(--teal); line-height:1; }
+.terminal-node { display:flex; align-items:center; justify-content:center; margin:16px 0; }
+.terminal-circle { width:80px; height:80px; border-radius:50%; border:2px solid; display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',cursive; font-size:14px; letter-spacing:1px; text-align:center; line-height:1.2; }
+.tc-start { border-color:var(--teal); color:var(--teal); background:#050D18; }
+.tc-end   { border-color:var(--cyan); color:var(--cyan); background:#020E0E; }
+.out-banner { font-family:'Share Tech Mono',monospace; font-size:9px; padding:5px 10px; margin-top:8px; border-radius:2px; line-height:1.4; }
+
+.pb1{border-color:#1C5A8A;} .pb1 .phase-id{background:#0A1F35;border-right-color:#1C5A8A;} .pb1 .pnum{color:var(--teal);} .pb1 .plabel{color:var(--teal);} .pb1 .phase-body{background:#070F1A;} .pb1 h4{color:var(--teal);} .pb1 .pnode{border-color:#1C3A54;color:#7ABCD8;background:#080F1A;} .pb1 .ptag{background:rgba(0,180,216,0.1);color:var(--teal);border:1px solid rgba(0,180,216,0.3);} .pb1 .out-banner{background:rgba(0,180,216,0.07);color:#4A8AAA;border:1px solid rgba(0,180,216,0.2);}
+.pb2{border-color:#5A3A8A;} .pb2 .phase-id{background:#1A0F30;border-right-color:#5A3A8A;} .pb2 .pnum{color:var(--purple);} .pb2 .plabel{color:var(--purple);} .pb2 .phase-body{background:#0D0A18;} .pb2 h4{color:var(--purple);} .pb2 .pnode{border-color:#3A2A60;color:#C4AEFA;background:#080510;} .pb2 .ptag{background:rgba(167,139,250,0.1);color:var(--purple);border:1px solid rgba(167,139,250,0.3);} .pb2 .out-banner{background:rgba(167,139,250,0.07);color:#8A7AAA;border:1px solid rgba(167,139,250,0.2);}
+.pb3{border-color:#1A6A3A;} .pb3 .phase-id{background:#0A1F12;border-right-color:#1A6A3A;} .pb3 .pnum{color:var(--green);} .pb3 .plabel{color:var(--green);} .pb3 .phase-body{background:#060F09;} .pb3 h4{color:var(--green);} .pb3 .pnode{border-color:#1A4A2A;color:#7AE6A8;background:#040C06;} .pb3 .ptag{background:rgba(0,230,118,0.1);color:var(--green);border:1px solid rgba(0,230,118,0.3);} .pb3 .out-banner{background:rgba(0,230,118,0.07);color:#4AAA7A;border:1px solid rgba(0,230,118,0.2);} .pb3 .smod{background:rgba(0,230,118,0.05);border:1px solid rgba(0,230,118,0.2);} .pb3 .smod-name{color:var(--green);}
+.pb4{border-color:#8A5A1A;} .pb4 .phase-id{background:#251804;border-right-color:#8A5A1A;} .pb4 .pnum{color:var(--orange);} .pb4 .plabel{color:var(--orange);} .pb4 .phase-body{background:#120C02;} .pb4 h4{color:var(--orange);} .pb4 .pnode{border-color:#5A3A0A;color:#FFB84D;background:#0C0700;} .pb4 .ptag{background:rgba(255,152,0,0.1);color:var(--orange);border:1px solid rgba(255,152,0,0.3);} .pb4 .out-banner{background:rgba(255,152,0,0.07);color:#AA8A4A;border:1px solid rgba(255,152,0,0.2);}
+.pb5{border-color:#1A6A6A;} .pb5 .phase-id{background:#041F1F;border-right-color:#1A6A6A;} .pb5 .pnum{color:var(--cyan);} .pb5 .plabel{color:var(--cyan);} .pb5 .phase-body{background:#020F0F;} .pb5 h4{color:var(--cyan);} .pb5 .pnode{border-color:#1A4A4A;color:#7AE5FF;background:#020A0A;} .pb5 .ptag{background:rgba(0,229,255,0.1);color:var(--cyan);border:1px solid rgba(0,229,255,0.3);} .pb5 .out-banner{background:rgba(0,229,255,0.07);color:#4AAAAA;border:1px solid rgba(0,229,255,0.2);}
+
+/* ── RESULTS ── */
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+.stat-card { padding:22px 16px; border-radius:2px; border:1px solid; text-align:center; position:relative; overflow:hidden; }
+.stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; }
+.sc1{border-color:#1A6A3A;background:#030C06;} .sc1::after{background:var(--green);} .sc1 .snum{color:var(--green);}  .sc1 .sbar{background:var(--green);}
+.sc2{border-color:#1C5A8A;background:#060D14;} .sc2::after{background:var(--teal);}  .sc2 .snum{color:var(--teal);}   .sc2 .sbar{background:var(--teal);}
+.sc3{border-color:#5A3A8A;background:#08050F;} .sc3::after{background:var(--purple);}  .sc3 .snum{color:var(--purple);}  .sc3 .sbar{background:var(--purple);}
+.sc4{border-color:#8A5A1A;background:#0C0800;} .sc4::after{background:var(--orange);} .sc4 .snum{color:var(--orange);} .sc4 .sbar{background:var(--orange);}
+.stype { font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--gray); margin-bottom:10px; }
+.snum  { font-family:'Bebas Neue',cursive; font-size:52px; line-height:1; margin-bottom:4px; }
+.ssub  { font-size:10px; color:var(--gray); margin-bottom:12px; font-family:'Share Tech Mono',monospace; }
+.sbar-bg { height:4px; background:rgba(255,255,255,0.05); border-radius:2px; overflow:hidden; }
+.sbar { height:100%; border-radius:2px; }
+.sdetail { font-size:9px; color:#4A6A7A; margin-top:8px; font-family:'Share Tech Mono',monospace; }
+
+.overall-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; }
+.overall-main { background:linear-gradient(135deg,rgba(0,180,216,0.08),rgba(0,230,118,0.05)); border:1px solid rgba(0,180,216,0.3); padding:28px; }
+.overall-label { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:3px; color:var(--gray); margin-bottom:8px; }
+.overall-num { font-family:'Bebas Neue',cursive; font-size:80px; line-height:1; color:var(--teal); }
+.overall-sub { font-size:13px; color:var(--gray); margin-top:4px; font-weight:300; }
+.overall-sub strong { color:var(--teal); }
+.breakdown { background:#060A0F; border:1px solid var(--border); padding:20px; display:flex; flex-direction:column; gap:12px; }
+.ob-row { display:flex; align-items:center; gap:12px; }
+.ob-label { font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--gray); width:80px; flex-shrink:0; }
+.ob-bar-wrap { flex:1; height:5px; background:rgba(255,255,255,0.05); border-radius:3px; overflow:hidden; }
+.ob-bar { height:100%; border-radius:3px; }
+.ob-val { font-family:'Bebas Neue',cursive; font-size:18px; width:44px; text-align:right; flex-shrink:0; }
+
+.results-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:24px; }
+.results-table th { font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--gray); padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+.results-table td { padding:11px 14px; border-bottom:1px solid #0D1520; color:var(--text); }
+.results-table td:first-child { color:#fff; font-weight:500; }
+.rate-pill { display:inline-block; font-family:'Bebas Neue',cursive; font-size:15px; padding:2px 10px; border-radius:2px; min-width:50px; text-align:center; }
+.r100{background:rgba(0,230,118,0.12);color:var(--green);border:1px solid rgba(0,230,118,0.3);}
+.r92 {background:rgba(0,180,216,0.12);color:var(--teal);border:1px solid rgba(0,180,216,0.3);}
+.r80 {background:rgba(167,139,250,0.12);color:var(--purple);border:1px solid rgba(167,139,250,0.3);}
+.r50 {background:rgba(255,152,0,0.12);color:var(--orange);border:1px solid rgba(255,152,0,0.3);}
+
+.note-box { background:#0C0800; border:1px solid #8A5A1A; border-left:3px solid var(--orange); padding:16px 20px; margin-bottom:24px; }
+.note-box .nlabel { font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--orange); margin-bottom:6px; }
+.note-box p { font-size:12px; color:var(--gray); line-height:1.6; font-weight:300; }
+.note-box p strong { color:var(--orange); }
+
+.platform-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.plat-card { border:1px solid var(--border); background:#060A0F; padding:16px 12px; text-align:center; border-radius:2px; }
+.plat-name { font-family:'Bebas Neue',cursive; font-size:18px; color:var(--teal); letter-spacing:1px; margin-bottom:3px; }
+.plat-ver  { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--gray); margin-bottom:8px; }
+.plat-tick { font-size:16px; color:var(--green); font-family:'Share Tech Mono',monospace; }
+
+/* ── FULL-WIDTH SECTIONS ── */
+.full-width { max-width:100%; padding:80px 48px; position:relative; z-index:1; }
+.fw-inner { max-width:1200px; margin:0 auto; }
+
+/* ── FOOTER ── */
+footer {
+  position:relative; z-index:1;
+  border-top:1px solid var(--border);
+  padding:40px 48px;
+  display:grid; grid-template-columns:1fr 1fr 1fr;
+  gap:40px;
+}
+.footer-brand .fname { font-family:'Bebas Neue',cursive; font-size:48px; letter-spacing:2px; }
+.footer-brand .fname span { color:var(--teal); }
+.footer-brand .ftag { font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--gray); letter-spacing:1px; margin-top:4px; }
+.footer-col h4 { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--teal); margin-bottom:14px; }
+.footer-col p, .footer-col li { font-size:12px; color:var(--gray); line-height:1.8; list-style:none; font-family:'Share Tech Mono',monospace; }
+.footer-bottom { border-top:1px solid var(--border); padding:20px 48px; text-align:center; position:relative; z-index:1; }
+.footer-bottom p { font-family:'Share Tech Mono',monospace; font-size:10px; color:#2A3A45; letter-spacing:2px; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.hero > * { animation:fadeUp 0.6s ease both; }
+.hero > *:nth-child(1){animation-delay:0.1s}
+.hero > *:nth-child(2){animation-delay:0.2s}
+.hero > *:nth-child(3){animation-delay:0.3s}
+.hero > *:nth-child(4){animation-delay:0.4s}
+.hero > *:nth-child(5){animation-delay:0.5s}
+
+@media(max-width:768px){
+  nav{padding:0 20px;}
+  .nav-links{display:none;}
+  section{padding:60px 20px;}
+  .def-grid,.crimes-grid,.stats-grid,.overall-grid,.platform-grid{grid-template-columns:1fr;}
+  .hero-title{font-size:70px;}
+  .hero-stats{gap:24px;}
+  footer{grid-template-columns:1fr;padding:40px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Forens<span>AI</span></div>
+  <div class="nav-links">
+    <a href="#what">What is DF</a>
+    <a href="#crime">Crime Scene</a>
+    <a href="#flow">System Flow</a>
+    <a href="#results">Results</a>
+  </div>
+  <div class="nav-badge">Team Clue · GITAM</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">AI-Powered Digital Forensics Platform</div>
+  <div class="hero-title">Forens<span>AI</span></div>
+  <div class="hero-sub">// AI-POWERED DIGITAL FORENSICS DOING ANALYSIS, AUTOMATICALLY</div>
+  <div class="hero-desc">
+    Give ForensAI a disk image — it <strong>identifies, analyzes, documents, and reports</strong> everything inside it. Automatically. One platform. Complete pipeline.
+  </div>
+  <div class="hero-stats">
+    <div class="hstat"><div class="hstat-num">28</div><div class="hstat-label">Forensic Rules</div></div>
+    <div class="hstat"><div class="hstat-num">90%</div><div class="hstat-label">Recovery Rate</div></div>
+    <div class="hstat"><div class="hstat-num">4</div><div class="hstat-label">OS Supported</div></div>
+    <div class="hstat"><div class="hstat-num">6</div><div class="hstat-label">Image Formats</div></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- WHAT IS DIGITAL FORENSICS -->
+<section id="what">
+  <div class="sec-badge">// POSTER 01 — INTRODUCTION</div>
+  <div class="sec-title">What is <span>Digital Forensics?</span></div>
+  <div class="sec-badge" style="margin-bottom:24px;">// THE SCIENCE OF FINDING TRUTH IN A WORLD OF DELETED DATA</div>
+
+  <div class="def-grid">
+    <div class="def-card phy">
+      <h3>Physical Forensics</h3>
+      <p>When a crime happens in the real world, police collect fingerprints, blood samples, and physical objects. These are sent to a lab, examined carefully, and presented in court as evidence.</p>
+    </div>
+    <div class="def-card dig">
+      <h3>Digital Forensics</h3>
+      <p>When a crime happens in the digital world, investigators collect disk images, deleted files, and metadata. These are examined using forensic tools and presented in court as digital evidence.</p>
+    </div>
+  </div>
+
+  <div class="one-liner">
+    <p>Digital Forensics is the science of <strong>finding, preserving, and analyzing digital evidence</strong> from computers, phones, and storage devices — in a way that is <strong>legally acceptable in a court of law.</strong></p>
+  </div>
+
+  <div class="sec-badge" style="margin-bottom:14px;">// WHERE DIGITAL FORENSICS IS USED IN THE REAL WORLD</div>
+  <div class="crimes-grid">
+    <div class="crime-card cc1">
+      <div class="ctype">FINANCIAL CRIME</div>
+      <h4>Bank Fraud</h4>
+      <p>A bank employee siphons ₹2 crore over 3 years and deletes all transaction records.</p>
+      <div class="cevidence">Evidence: deleted Excel files recovered from their laptop</div>
+    </div>
+    <div class="crime-card cc2">
+      <div class="ctype">CYBERCRIME</div>
+      <h4>Ransomware Attack</h4>
+      <p>A hospital's systems are locked. Patient data held hostage. Attackers demand payment.</p>
+      <div class="cevidence">Evidence: malware binary + C2 server IP found on disk</div>
+    </div>
+    <div class="crime-card cc3">
+      <div class="ctype">CORPORATE</div>
+      <h4>Data Theft</h4>
+      <p>An employee leaves and takes the entire customer database on a USB drive.</p>
+      <div class="cevidence">Evidence: USB connection logs in Windows registry</div>
+    </div>
+    <div class="crime-card cc4">
+      <div class="ctype">LAW ENFORCEMENT</div>
+      <h4>Murder Investigation</h4>
+      <p>A suspect claims they were home. Their phone and laptop tell a completely different story.</p>
+      <div class="cevidence">Evidence: GPS EXIF in photos, browser history, deleted chats</div>
+    </div>
+    <div class="crime-card cc5">
+      <div class="ctype">TERRORISM</div>
+      <h4>Terror Plot</h4>
+      <p>Encrypted messages between suspects. Investigators need to prove communication happened.</p>
+      <div class="cevidence">Evidence: message artifacts in app databases</div>
+    </div>
+    <div class="crime-card cc6">
+      <div class="ctype">INSIDER THREAT</div>
+      <h4>Sabotage</h4>
+      <p>A disgruntled employee deletes 5 years of company source code before resigning.</p>
+      <div class="cevidence">Evidence: file carving recovers deleted code from unallocated sectors</div>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-side left">
+      <h4>Physical Crime Scene</h4>
+      <div class="aitem"><div class="adot"></div><span>Fingerprints on a weapon</span></div>
+      <div class="aitem"><div class="adot"></div><span>Blood samples at the scene</span></div>
+      <div class="aitem"><div class="adot"></div><span>CCTV footage from cameras</span></div>
+      <div class="aitem"><div class="adot"></div><span>Witness statements</span></div>
+      <div class="aitem"><div class="adot"></div><span>Physical location of suspect</span></div>
+    </div>
+    <div class="vs-col"><span>VS</span></div>
+    <div class="analogy-side right">
+      <h4>Digital Crime Scene</h4>
+      <div class="aitem"><div class="adot"></div><span>File metadata on a disk image</span></div>
+      <div class="aitem"><div class="adot"></div><span>Deleted files in unallocated space</span></div>
+      <div class="aitem"><div class="adot"></div><span>Browser history and login logs</span></div>
+      <div class="aitem"><div class="adot"></div><span>Registry keys and audit trails</span></div>
+      <div class="aitem"><div class="adot"></div><span>GPS coordinates in photo EXIF data</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- THE DIGITAL CRIME SCENE -->
+<section id="crime">
+  <div class="sec-badge">// POSTER 02 — THE DIGITAL CRIME SCENE</div>
+  <div class="sec-title green">The Digital <span>Crime Scene</span></div>
+  <div class="sec-badge" style="margin-bottom:32px;">// HOW EVIDENCE LIVES INSIDE A DISK — AND HOW WE FIND IT</div>
+
+  <div class="sec-badge" style="margin-bottom:14px;">// THE 4 LAYERS OF A DIGITAL CRIME SCENE</div>
+  <div class="layers">
+    <div class="layer l1">
+      <div class="layer-id"><div class="lnum">01</div><div class="lname">PHYSICAL</div></div>
+      <div class="layer-body">
+        <h4>Raw magnetic data — billions of 0s and 1s</h4>
+        <p>The actual magnetic state of the disk platters. This is where ForensAI starts — reading every single sector, even ones the OS thinks are empty or deleted. Nothing is skipped.</p>
+        <div class="layer-tags"><span class="ltag">512 bytes/sector</span><span class="ltag">bit-by-bit read</span><span class="ltag">sector 0 → sector N</span></div>
+      </div>
+    </div>
+    <div class="layer l2">
+      <div class="layer-id"><div class="lnum">02</div><div class="lname">FILE SYSTEM</div></div>
+      <div class="layer-body">
+        <h4>NTFS / FAT32 — the disk's organisation system</h4>
+        <p>The filing cabinet structure. Tells the OS where each file starts, ends, and what it's called. Even deleted files leave tombstone entries here — ForensAI reads them all.</p>
+        <div class="layer-tags"><span class="ltag">NTFS MFT</span><span class="ltag">FAT32</span><span class="ltag">exFAT</span><span class="ltag">deleted entries</span></div>
+      </div>
+    </div>
+    <div class="layer l3">
+      <div class="layer-id"><div class="lnum">03</div><div class="lname">DATA</div></div>
+      <div class="layer-body">
+        <h4>Actual file content — photos, documents, passwords</h4>
+        <p>The real evidence. Deleted 2 years ago? Still here. ForensAI carves these files directly from raw sectors using file signatures (magic bytes) — no file system entry needed.</p>
+        <div class="layer-tags"><span class="ltag">file carving</span><span class="ltag">magic bytes</span><span class="ltag">EXIF metadata</span><span class="ltag">hex view</span></div>
+      </div>
+    </div>
+    <div class="layer l4">
+      <div class="layer-id"><div class="lnum">04</div><div class="lname">APPLICATION</div></div>
+      <div class="layer-body">
+        <h4>Every action ever taken — browser, registry, USB logs</h4>
+        <p>Browser history, Windows registry keys, USB device connections, recently opened files, installed software. Every action a user took left a footprint here. ForensAI reads all of it.</p>
+        <div class="layer-tags"><span class="ltag">registry hives</span><span class="ltag">browser SQLite</span><span class="ltag">prefetch files</span><span class="ltag">USB artifacts</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-badge" style="margin:32px 0 14px;">// NORMAL COPY VS FORENSIC BIT-BY-BIT</div>
+  <table class="compare-table">
+    <thead><tr><th>What happens</th><th>Normal file copy</th><th>ForensAI bit-by-bit</th></tr></thead>
+    <tbody>
+      <tr><td>Existing files</td><td class="good">✓ Copied</td><td class="good">✓ Copied</td></tr>
+      <tr><td>Deleted files</td><td class="bad">✗ Skipped forever</td><td class="good">✓ Captured &amp; recoverable</td></tr>
+      <tr><td>Hidden data streams</td><td class="bad">✗ Never seen</td><td class="good">✓ Detected &amp; extracted</td></tr>
+      <tr><td>File timestamps</td><td class="bad">✗ Modified by copy</td><td class="good">✓ Preserved exactly</td></tr>
+      <tr><td>Integrity proof</td><td class="bad">✗ None</td><td class="good">✓ SHA-256 hash — mathematically proven</td></tr>
+      <tr><td>Court admissible</td><td class="bad">✗ Rejected</td><td class="good">✓ Accepted as evidence</td></tr>
+    </tbody>
+  </table>
+
+  <div class="golden-rule">
+    <div class="gr-label">// THE GOLDEN RULE OF DIGITAL FORENSICS</div>
+    <div class="gr-text">Never work on the <span>original.</span><br>Always work on the <span>copy.</span><br>And always <span>prove</span> the copy is identical.</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SYSTEM FLOW -->
+<section id="flow">
+  <div class="sec-badge">// CORE METHODOLOGY</div>
+  <div class="sec-title">ForensAI <span>System Flow</span></div>
+  <div class="sec-badge" style="margin-bottom:32px;">// START → 5 PHASES → CASE CLOSED</div>
+
+  <div class="terminal-node"><div class="terminal-circle tc-start">START</div></div>
+  <div class="phase-connector"></div>
+
+  <div class="pipeline">
+    <div class="phase-block pb1">
+      <div class="phase-id"><div class="pnum">01</div><div class="plabel">IDENTIFICATION</div></div>
+      <div class="phase-body">
+        <h4>Identification &amp; Planning</h4>
+        <p>User launches ForensAI, sees all connected drives and loaded images. Selects which disk has the evidence. Case metadata, scope, and audit log are created.</p>
+        <div class="phase-nodes">
+          <div class="pnode">Case Metadata</div><div class="pnode">Scope Definition</div>
+          <div class="pnode">Media Identification</div><div class="pnode">Case Created</div>
+        </div>
+        <div class="out-banner">Output: case database entry + audit log opened</div>
+      </div>
+    </div>
+    <div class="phase-connector"></div>
+    <div class="phase-block pb2">
+      <div class="phase-id"><div class="pnum">02</div><div class="plabel">ACQUISITION</div></div>
+      <div class="phase-body">
+        <h4>Acquisition &amp; Preservation</h4>
+        <p>Load an existing image (.dd/.E01) OR acquire directly from a physical disk. Both paths run through Hash Computation (MD5/SHA-256) simultaneously via acquisition_cpy.py.</p>
+        <div class="phase-nodes">
+          <div class="pnode">Existing image path</div><div class="pnode">Physical path</div>
+          <div class="pnode" style="grid-column:1/-1;">Hash Computation — EWF Checksum · MD5 · SHA-1 · SHA-256</div>
+        </div>
+        <div class="out-banner">Output: hash-verified forensic image + metadata file, all logged to audit trail</div>
+      </div>
+    </div>
+    <div class="phase-connector"></div>
+    <div class="phase-block pb3">
+      <div class="phase-id"><div class="pnum">03</div><div class="plabel">ANALYSIS</div></div>
+      <div class="phase-body">
+        <h4>Examination &amp; Analysis</h4>
+        <p>The core engine. FS Parsing reads the image then branches into all analysis modules simultaneously.</p>
+        <div class="sub-modules">
+          <div class="smod"><div class="smod-name">External Verification</div><div class="smod-desc">VirusTotal API — file hashes vs global threat database</div></div>
+          <div class="smod"><div class="smod-name">File Carving</div><div class="smod-desc">Recovers deleted files from raw sectors via magic bytes</div></div>
+          <div class="smod"><div class="smod-name">Artefact Viewers</div><div class="smod-desc">Hex, Text, Registry, EXIF, Message Decoder</div></div>
+          <div class="smod"><div class="smod-name">File Search</div><div class="smod-desc">Search across all files including deleted artifacts</div></div>
+          <div class="smod"><div class="smod-name">AI Engine</div><div class="smod-desc">Llama 3.3 70B via Groq — plain English explanations</div></div>
+          <div class="smod"><div class="smod-name">Risk Scoring</div><div class="smod-desc">28 rules — 0-100 score, Critical/High/Medium/Low</div></div>
+        </div>
+        <div class="out-banner" style="margin-top:8px;">Output: risk scores, AI explanations, ranked artefact list</div>
+      </div>
+    </div>
+    <div class="phase-connector"></div>
+    <div class="phase-block pb4">
+      <div class="phase-id"><div class="pnum">04</div><div class="plabel">DOCUMENTATION</div></div>
+      <div class="phase-body">
+        <h4>Documentation — Immutable Audit Trail</h4>
+        <p>Every action taken inside ForensAI is automatically written to an immutable JSONL audit log. Each entry is SHA-256 hash-chained to the previous. Runs across ALL phases.</p>
+        <div class="phase-nodes">
+          <div class="pnode">JSONL Audit Log</div><div class="pnode">SHA-256 Hash Chain</div>
+          <div class="pnode">Chain of Custody</div><div class="pnode">Tamper-Proof Record</div>
+        </div>
+        <div class="out-banner">Output: immutable chain-of-custody log verified by hash chain</div>
+      </div>
+    </div>
+    <div class="phase-connector"></div>
+    <div class="phase-block pb5">
+      <div class="phase-id"><div class="pnum">05</div><div class="plabel">REPORTING</div></div>
+      <div class="phase-body">
+        <h4>Reporting &amp; Court Presentation</h4>
+        <p>One click generates a complete court-admissible forensic report. Mind Map, Priority View, and Case Audit Dashboard present findings visually for judges and lawyers.</p>
+        <div class="phase-nodes">
+          <div class="pnode" style="grid-column:1/-1;">Forensic Report</div>
+          <div class="pnode">Audit Log</div><div class="pnode">Chain of Custody</div>
+        </div>
+        <div class="out-banner">Output: court-admissible report package, verified hash chain, full chain-of-custody documentation</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-connector"></div>
+  <div class="terminal-node"><div class="terminal-circle tc-end">CASE<br>CLOSED</div></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- RESULTS -->
+<section id="results">
+  <div class="sec-badge">// POSTER 03 — EXPERIMENTAL RESULTS</div>
+  <div class="sec-title orange">Results &amp; <span>Performance</span></div>
+  <div class="sec-badge" style="margin-bottom:32px;">// FILE CARVING ACCURACY · CROSS-PLATFORM VALIDATION · TEST DATASET RESULTS</div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px;">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 14px;border-radius:2px;background:rgba(0,180,216,0.07);border:1px solid rgba(0,180,216,0.25);color:#5A9AB8;">Test Drive: <span style="color:var(--teal);">3 GB Evidence Image</span></div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 14px;border-radius:2px;background:rgba(0,180,216,0.07);border:1px solid rgba(0,180,216,0.25);color:#5A9AB8;">Total Files: <span style="color:var(--teal);">490</span></div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 14px;border-radius:2px;background:rgba(0,180,216,0.07);border:1px solid rgba(0,180,216,0.25);color:#5A9AB8;">Files Tested: <span style="color:var(--teal);">462</span></div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 14px;border-radius:2px;background:rgba(0,180,216,0.07);border:1px solid rgba(0,180,216,0.25);color:#5A9AB8;">Recovered: <span style="color:var(--teal);">427</span></div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 14px;border-radius:2px;background:rgba(0,180,216,0.07);border:1px solid rgba(0,180,216,0.25);color:#5A9AB8;">File System: <span style="color:var(--teal);">NTFS · FAT32 · exFAT</span></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card sc1">
+      <div class="stype">DOCUMENTS</div>
+      <div class="snum">100%</div>
+      <div class="ssub">125 / 125 files</div>
+      <div class="sbar-bg"><div class="sbar" style="width:100%"></div></div>
+      <div class="sdetail">TXT · DOC · XLS · Perfect recovery</div>
+    </div>
+    <div class="stat-card sc2">
+      <div class="stype">IMAGES</div>
+      <div class="snum">92%</div>
+      <div class="ssub">276 / 300 files</div>
+      <div class="sbar-bg"><div class="sbar" style="width:92%"></div></div>
+      <div class="sdetail">PNG · JPG · JPEG · 24 partial</div>
+    </div>
+    <div class="stat-card sc3">
+      <div class="stype">PDF FILES</div>
+      <div class="snum">80%</div>
+      <div class="ssub">20 / 25 files</div>
+      <div class="sbar-bg"><div class="sbar" style="width:80%"></div></div>
+      <div class="sdetail">5 had overwritten sectors</div>
+    </div>
+    <div class="stat-card sc4">
+      <div class="stype">VIDEO FILES</div>
+      <div class="snum">50%</div>
+      <div class="ssub">6 / 12 files</div>
+      <div class="sbar-bg"><div class="sbar" style="width:50%"></div></div>
+      <div class="sdetail">Size-dependent — see note ↓</div>
+    </div>
+  </div>
+
+  <div class="overall-grid">
+    <div class="overall-main">
+      <div class="overall-label">// OVERALL ACCURACY</div>
+      <div class="overall-num">90%</div>
+      <div class="overall-sub">across <strong>462 files</strong> on a 3 GB evidence drive —<br>comparable to industry-standard forensic tools</div>
+    </div>
+    <div class="breakdown">
+      <div class="ob-row"><div class="ob-label">Documents</div><div class="ob-bar-wrap"><div class="ob-bar" style="width:100%;background:var(--green);"></div></div><div class="ob-val" style="color:var(--green);">100%</div></div>
+      <div class="ob-row"><div class="ob-label">Images</div><div class="ob-bar-wrap"><div class="ob-bar" style="width:92%;background:var(--teal);"></div></div><div class="ob-val" style="color:var(--teal);">92%</div></div>
+      <div class="ob-row"><div class="ob-label">PDFs</div><div class="ob-bar-wrap"><div class="ob-bar" style="width:80%;background:var(--purple);"></div></div><div class="ob-val" style="color:var(--purple);">80%</div></div>
+      <div class="ob-row"><div class="ob-label">Video</div><div class="ob-bar-wrap"><div class="ob-bar" style="width:50%;background:var(--orange);"></div></div><div class="ob-val" style="color:var(--orange);">50%</div></div>
+      <div style="height:1px;background:var(--border);"></div>
+      <div class="ob-row"><div class="ob-label">Overall</div><div class="ob-bar-wrap"><div class="ob-bar" style="width:87%;background:linear-gradient(90deg,var(--teal),var(--green));"></div></div><div class="ob-val" style="color:#fff;">87%</div></div>
+    </div>
+  </div>
+
+  <table class="results-table">
+    <thead><tr><th>File Type</th><th>Extensions</th><th>Tested</th><th>Recovered</th><th>Failed</th><th>Rate</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Documents</td><td style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gray);">TXT · DOC · XLS · DOCX · XLSX · PPTX</td><td style="text-align:center;">125</td><td style="text-align:center;color:var(--green);">125</td><td style="text-align:center;color:var(--gray);">0</td><td><span class="rate-pill r100">100%</span></td><td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--gray);">Simple header structure</td></tr>
+      <tr><td>Images</td><td style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gray);">PNG · JPG · JPEG · GIF · BMP</td><td style="text-align:center;">300</td><td style="text-align:center;color:var(--teal);">276</td><td style="text-align:center;color:var(--red);">24</td><td><span class="rate-pill r92">92%</span></td><td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--gray);">24 partial fragments</td></tr>
+      <tr><td>PDFs</td><td style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gray);">PDF</td><td style="text-align:center;">25</td><td style="text-align:center;color:var(--purple);">20</td><td style="text-align:center;color:var(--red);">5</td><td><span class="rate-pill r80">80%</span></td><td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--gray);">5 had overwritten sectors</td></tr>
+      <tr><td>Video</td><td style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gray);">MP4 · MOV · WAV · WMV · AVI</td><td style="text-align:center;">12</td><td style="text-align:center;color:var(--orange);">6</td><td style="text-align:center;color:var(--red);">6</td><td><span class="rate-pill r50">50%</span></td><td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--orange);">Size-dependent ↓</td></tr>
+      <tr style="border-top:1px solid var(--border);"><td style="color:var(--teal);font-weight:600;">TOTAL</td><td style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--gray);">All types</td><td style="text-align:center;font-weight:600;">462</td><td style="text-align:center;color:var(--green);font-weight:600;">427</td><td style="text-align:center;color:var(--red);">35</td><td><span class="rate-pill r92" style="background:rgba(0,180,216,0.15);color:var(--teal);border-color:rgba(0,180,216,0.4);">90%</span></td><td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--gray);">3 GB · NTFS · FAT32</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note-box">
+    <div class="nlabel">// NOTE ON VIDEO RECOVERY RATE</div>
+    <p>Video files scored <strong>50% recovery not because of a bug</strong> — but because large video files (100MB+) are stored across hundreds of non-contiguous disk sectors. When a drive is heavily used and sectors are overwritten, the middle segments of large files get destroyed. <strong>This is a known limitation of all file carving tools</strong>, including industry-standard Autopsy and FTK. Smaller video clips (&lt;50MB) were recovered successfully in all cases.</p>
+  </div>
+
+  <div class="sec-badge" style="margin-bottom:14px;">// VALIDATED ACROSS ALL MAJOR PLATFORMS</div>
+  <div class="platform-grid">
+    <div class="plat-card"><div class="plat-name">Windows 11</div><div class="plat-ver">Build 22H2+</div><div class="plat-tick">✓ TESTED</div></div>
+    <div class="plat-card"><div class="plat-name">macOS Sonoma</div><div class="plat-ver">14.x</div><div class="plat-tick">✓ TESTED</div></div>
+    <div class="plat-card"><div class="plat-name">Kali Linux</div><div class="plat-ver">2024.x</div><div class="plat-tick">✓ TESTED</div></div>
+    <div class="plat-card"><div class="plat-name">WSL2 Ubuntu</div><div class="plat-ver">22.04 LTS</div><div class="plat-tick">✓ TESTED</div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- GOLDEN RULE FULL WIDTH -->
+<div class="full-width" style="text-align:center;">
+  <div class="fw-inner">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--gray);margin-bottom:16px;">// THE GOLDEN RULE OF DIGITAL FORENSICS</div>
+    <div style="font-family:'Bebas Neue',cursive;font-size:clamp(28px,5vw,56px);line-height:1.2;letter-spacing:1px;">
+      Never work on the <span style="color:var(--green);">original.</span><br>
+      Always work on the <span style="color:var(--green);">copy.</span><br>
+      And always <span style="color:var(--green);">prove</span> the copy is identical.
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <div class="fname">Forens<span>AI</span></div>
+    <div class="ftag">// AI-powered digital forensics — automatically</div>
+  </div>
+  <div class="footer-col">
+    <h4>// TEAM Clue</h4>
+    <ul>
+      <li>Manu Gowda — BU22CSEN0400211 (TL)</li>
+      <li>Nawaf Al-katheri — BU22CSEN0400226</li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>// TECH STACK</h4>
+    <ul>
+      <li>pytsk3 — disk parsing</li>
+      <li>Groq + Llama 3.3 70B — AI engine</li>
+      <li>SHA-256 hash chains — integrity</li>
+      <li>VirusTotal API — malware detection</li>
+      <li>PySide6 — cross-platform GUI</li>
+    </ul>
+  </div>
+</footer>
+<div class="footer-bottom">
+  <p>GITAM UNIVERSITY BENGALURU · DEPARTMENT OF COMPUTER SCIENCE · GUIDE: DR. DAYANANDA LAL N</p>
+</div>
+
+</body>
+</html>
